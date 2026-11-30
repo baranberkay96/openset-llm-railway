@@ -10,7 +10,19 @@ ARG OPENSET_IMAGE=ghcr.io/opensetlabs/openset-llm:v0.3.5@sha256:383e44fc691ea70a
 FROM ${OPENSET_IMAGE}
 
 COPY --chmod=0755 railway-entrypoint.sh /usr/local/bin/railway-entrypoint.sh
-RUN bash -n /usr/local/bin/railway-entrypoint.sh
+# Railway's runtime reports a small MemTotal (3.7 GB) in /proc/meminfo while
+# the real limit is the cgroup's memory.max (up to 8 GB on Hobby). Upstream's
+# installer and serve script take the lower of the two, so the installer
+# refused to start. Let both read the value our entry script computes from the
+# cgroup (OPENSET_MEM_KB); unset, they behave exactly as upstream.
+RUN set -eu; cd /opt/openset-llm/app; \
+    for f in install.sh serve; do \
+      grep -q "awk '/^MemTotal:/ {print \$2}' /proc/meminfo)" "$f"; \
+      sed -i "s|=\$(awk '/^MemTotal:/ {print \$2}' /proc/meminfo)|=\${OPENSET_MEM_KB:-\$(awk '/^MemTotal:/ {print \$2}' /proc/meminfo)}|" "$f"; \
+      grep -n 'OPENSET_MEM_KB' "$f"; \
+    done; \
+    bash -n install.sh; bash -n serve; \
+    bash -n /usr/local/bin/railway-entrypoint.sh
 
 ENV PORT=8080
 EXPOSE 8080
