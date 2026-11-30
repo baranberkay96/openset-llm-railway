@@ -44,7 +44,7 @@ if [[ -r /sys/fs/cgroup/memory.max ]]; then
 	lim=$(cat /sys/fs/cgroup/memory.max)
 	[[ "$lim" =~ ^[0-9]+$ ]] && (( lim / 1024 < mem_kb )) && mem_kb=$(( lim / 1024 ))
 fi
-log "memory available to this service: $(( mem_kb / 1024 )) MiB"
+log "memory available to this service: $(( mem_kb / 1024 )) MiB (MemTotal $(awk '/^MemTotal:/ {print int($2/1024)}' /proc/meminfo) MiB, cgroup memory.max $(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo n/a))"
 if (( mem_kb < MIN_MEM_KB )); then
 	warn "openset-llm needs about 8 GB of RAM for its 27B model; this service has $(( mem_kb / 1024 )) MiB."
 	warn "Railway's Trial (1 GB) and Free (0.5 GB) plans cannot run it. Use the Hobby or Pro plan,"
