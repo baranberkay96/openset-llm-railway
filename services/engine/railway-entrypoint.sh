@@ -77,7 +77,7 @@ if [[ ! -f "$HOME_DIR/models/model.gguf" ]]; then
 	done
 fi
 
-args=(--host 0.0.0.0 --port "$port" --threads "$threads" --ctx "$ctx")
+args=(--host :: --port "$port" --threads "$threads" --ctx "$ctx")
 (( multi > 1 )) && args+=(--multi "$multi")
 log "serving on port $port: $threads threads ($src), context $ctx, parallel streams $multi"
 exec "$APP/serve" "${args[@]}"
