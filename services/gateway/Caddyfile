@@ -1,0 +1,64 @@
+# openset-llm gateway.
+#
+#   https://{domain}/healthz  -> this proxy (Railway healthcheck, no login)
+#   https://{domain}/v1/...   -> OpenAI-compatible API: Authorization: Bearer {key}
+#                                or X-Api-Key: {key}
+#   https://{domain}/         -> chat page: browser login (WEB_USER / WEB_PASSWORD);
+#                                the page's own API calls reuse that login
+{
+	admin off
+	persist_config off
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges 100.0.0.0/8
+	}
+}
+
+(to_engine) {
+	request_header -Authorization
+	request_header -X-Api-Key
+	header -Server
+	reverse_proxy {$OPENSET_UPSTREAM} {
+		flush_interval -1
+		lb_try_duration 30s
+		lb_try_interval 1s
+		transport http {
+			read_timeout 30m
+			write_timeout 30m
+		}
+	}
+}
+
+:{$PORT:8080} {
+	log {
+		output stdout
+		format filter {
+			wrap console
+			fields {
+				request>headers>Authorization delete
+				request>headers>X-Api-Key delete
+			}
+		}
+	}
+
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	@bearer header Authorization "Bearer {$OPENSET_API_KEY}"
+	handle @bearer {
+		import to_engine
+	}
+
+	@apikey header X-Api-Key "{$OPENSET_API_KEY}"
+	handle @apikey {
+		import to_engine
+	}
+
+	handle {
+		basic_auth {
+			{$WEB_USER} {$WEB_PASSWORD_HASH}
+		}
+		import to_engine
+	}
+}

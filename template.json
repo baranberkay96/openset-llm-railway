@@ -1,0 +1,49 @@
+{
+ "name": "openset-llm (27B LLM on CPU, OpenAI API)",
+ "idSeed": "openset-llm / 2026-11-30",
+ "description": "27B LLM on plain CPUs, no GPU: OpenAI-compatible API and chat page.",
+ "category": "AI/ML",
+ "tags": ["llm", "openai-compatible", "cpu", "inference", "llama.cpp", "qwen", "self-hosted", "ai"],
+ "image": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/cpu.svg",
+ "upstream": {
+  "repo": "opensetlabs/openset-llm",
+  "version": "v0.3.5",
+  "image": "ghcr.io/opensetlabs/openset-llm:v0.3.5@sha256:383e44fc691ea70a5995fc198e9de91946a4cdc1ac8e41638ff0ac24fa65b42c",
+  "model": "prism-ml/Ternary-Bonsai-2-27B-gguf (Apache-2.0) + unsloth/Qwen3.8-27B-GGUF MTP head",
+  "gateway": "caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0",
+  "checked": "2026-11-30"
+ },
+ "services": {
+  "Gateway": {
+   "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/caddy.svg",
+   "source": {"repo": "baranberkay96/openset-llm-railway", "rootDirectory": "/services/gateway"},
+   "startCommand": null, "preDeployCommand": null,
+   "healthcheckPath": "/healthz", "healthcheckTimeout": 300,
+   "restartPolicyType": "ALWAYS", "numReplicas": 1, "cronSchedule": null,
+   "publicDomain": true, "targetPort": 8080, "tcpProxy": null, "volume": null,
+   "variables": {
+    "OPENSET_API_KEY": {"defaultValue": "${{secret(48, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789\")}}", "description": "API key clients send as 'Authorization: Bearer {key}' (or x-api-key). 24-256 chars.", "required": false},
+    "WEB_USER": {"defaultValue": "admin", "description": "User name for the chat page login.", "required": false},
+    "WEB_PASSWORD": {"defaultValue": "${{secret(24, \"abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789\")}}", "description": "Password for the chat page login (12-128 chars).", "required": false},
+    "API_BASE_URL": {"defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}/v1", "description": "OpenAI-compatible base URL to paste into clients (informational).", "required": false},
+    "OPENSET_UPSTREAM": {"defaultValue": "${{Engine.RAILWAY_PRIVATE_DOMAIN}}:8080", "description": "The engine on the private network.", "required": false},
+    "PORT": {"defaultValue": "8080", "description": "Gateway port; the public domain points here.", "required": false}
+   }
+  },
+  "Engine": {
+   "icon": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/cpu.svg",
+   "source": {"repo": "baranberkay96/openset-llm-railway", "rootDirectory": "/services/engine"},
+   "startCommand": null, "preDeployCommand": null,
+   "healthcheckPath": "/health", "healthcheckTimeout": 1200,
+   "restartPolicyType": "ALWAYS", "numReplicas": 1, "cronSchedule": null,
+   "publicDomain": false, "targetPort": null, "tcpProxy": null, "volume": null,
+   "variables": {
+    "OPENSET_THREADS": {"defaultValue": "", "description": "Optional CPU threads. Empty: this service's CPU quota, at most 8.", "required": false},
+    "OPENSET_CTX": {"defaultValue": "8192", "description": "Context window in tokens (8192 is the measured-safe size in 8 GB).", "required": false},
+    "OPENSET_PARALLEL": {"defaultValue": "1", "description": "Requests decoded at once (1-8). More than 1 turns speculation off.", "required": false},
+    "PORT": {"defaultValue": "8080", "description": "Engine port on the private network (healthcheck).", "required": false}
+   }
+  }
+ },
+ "buckets": []
+}
